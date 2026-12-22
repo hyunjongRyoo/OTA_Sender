@@ -70,8 +70,18 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ConnectionError, "partial=b'RE'"):
             self.transfer(Peer([b"RE", b""]))
 
+    def test_h523_128k_boundary(self):
+        for size in (65536, 65537, 65622, 131071, 131072):
+            with self.subTest(size=size):
+                image = (bytes(range(256)) * 512)[:size]
+                self.path.write_bytes(image)
+                peer = Peer([b"READ", b"SUCC"])
+                self.transfer(peer)
+                self.assertEqual(peer.sent[1], struct.pack("<II", size, binascii.crc32(image)))
+                self.assertEqual(b"".join(peer.sent[2:]), image)
+
     def test_invalid_size_before_connect(self):
-        for size in (0, 65537):
+        for size in (0, 131073):
             self.path.write_bytes(b"x" * size)
             with patch.object(ota.socket, "socket") as factory:
                 with self.assertRaises(ValueError):

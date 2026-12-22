@@ -1,4 +1,4 @@
-# OTA Sender v2.0.2
+# OTA Sender v2.0.3
 
 Windows PC에서 바이패스, W5500 구역제어기, W5500 열화상 카메라의 APP 펌웨어 BIN을 전송하는 OTA 도구입니다.
 
@@ -7,20 +7,38 @@ Windows PC에서 바이패스, W5500 구역제어기, W5500 열화상 카메라�
 | 모드 | 연결 및 전송 방식 | BIN 크기 제한 |
 |---|---|---|
 | 바이패스 | PC TCP 서버(기본 9001), 기존 카메라 프레임 | 기존 동작 유지 |
-| W5500 구역제어기 | UDP 9300 검색, TCP 9301 raw BIN | 64 KiB |
+| W5500 구역제어기 | UDP 9300 검색, TCP 9301 raw BIN | 최대 128 KiB (기존 장비 64 KiB) |
 | W5500 열화상 카메라 | UDP 9300 검색, UDP 9303 카메라 프레임 | 192 KiB |
 
 같은 H523 MCU라도 장비의 OTA 규격이 다릅니다. 검색 응답에는 장비 종류가 없으므로 대상 IP와 모드를 확인하세요.
 
 ## Windows 배포본 다운로드
 
-[v2.0.2 릴리스](https://github.com/hyunjongRyoo/OTA_Sender/releases/tag/v2.0.2)에서
-`OTA_Sender_v2.0.2.zip`을 내려받아 압축을 풀고 `OTA_Sender.exe`를 실행합니다.
+[v2.0.3 릴리스](https://github.com/hyunjongRyoo/OTA_Sender/releases/tag/v2.0.3)에서
+`OTA_Sender_v2.0.3.zip`을 내려받아 압축을 풀고 `OTA_Sender.exe`를 실행합니다.
 배포본은 Python 설치 없이 실행할 수 있으며 ZIP에는 실행 파일과 이 README가 포함됩니다.
 업데이트할 APP 펌웨어 `.bin` 파일은 별도로 준비합니다.
 
 기존 사용자는 프로그램을 종료한 뒤 EXE를 교체합니다. 마지막 성공 일자를 유지하려면
 같은 폴더의 `update_history.json`을 보존하세요. 배포 ZIP에는 개인 장비 이력을 포함하지 않습니다.
+
+## v2.0.3 변경 내용
+
+- W5500 구역제어기에서 전송 가능한 APP BIN의 상한을 65,536바이트에서 131,072바이트로 확대했습니다.
+- 바이패스와 W5500 열화상 카메라(192 KiB)의 동작, 세 화면 구성, 통신 포트와 패킷 형식은 그대로입니다.
+
+### 구역제어기 업데이트 전 확인
+
+| 대상 | 허용 APP BIN |
+|---|---|
+| CCT6 및 기존 64 KiB H523 | 해당 보드 전용 1~65,536바이트 |
+| 128 KiB용 BOOT와 APP을 함께 설치한 H523 | 해당 보드 전용 1~131,072바이트 |
+
+**처음 128 KiB로 전환할 때는 생산용 프로그래머로 새 BOOT와 APP이 포함된 병합 HEX를 먼저 기록하세요.**
+이후 OTA Sender에서 해당 장비용 APP BIN만 전송합니다. 기존 BOOT와 신규 APP을 섞으면 다운로드 주소가 달라 업데이트가 실패할 수 있습니다.
+
+SCAN의 IP와 펌웨어 버전만으로는 MCU와 OTA 영역 크기를 구분할 수 없습니다. 특히 3.22에는 두 배치가 모두 있습니다.
+대상 보드와 설치 이력을 확인하고 같은 BIN을 사용하는 장비만 함께 선택하세요.
 
 ## v2.0.2 변경 내용
 
@@ -184,7 +202,7 @@ python -m unittest -v test_ota_send_gui test_ota_w5500 test_w5500_pages test_cam
 ## W5500 ZCU 직접 OTA 페이지
 
 상단 W5500 구역제어기 버튼으로 전환합니다. Local PC IP 선택 → SCAN → 대상 체크 → Browse BIN → Start Update 순서입니다.
-UDP 9300 DISC와 IP/fw JSON 응답, TCP 9301 FWU! → READ → size/CRC32 8바이트 LE → raw BIN → SUCC/FAIL을 사용합니다. ZCU 전송 도구의 최대 BIN 64 KiB 제한을 적용합니다. 카메라용 프레임은 사용하지 않습니다.
+UDP 9300 DISC와 IP/fw JSON 응답, TCP 9301 FWU! → READ → size/CRC32 8바이트 LE → raw BIN → SUCC/FAIL을 사용합니다. 도구의 상한은 128 KiB이며 장비별 제한은 위 표를 따릅니다. 카메라용 프레임은 사용하지 않습니다.
 기존 선택·정렬·집계·성공 일시·1회 재시도 UI를 재사용합니다. W5500 로그는 기본 접힘이며 단계·경과 시간·IP·시도 번호·토큰·전송 바이트를 기록합니다. 실제 장비 FAIL과 접속/응답 시간 초과를 구분합니다.
 SUCC는 다운로드/CRC/플래그 저장 성공입니다. BOOT 설치 성공이나 목표 버전 일치 판정은 아닙니다. 재부팅 후 SCAN 또는 Refresh List로 실제 버전을 다시 조회합니다.
 현재 ZCU 코드는 OTA 접속 PC IP 192.168.0.246 또는 192.168.0.231만 허용합니다. SCAN 응답과 OTA IP 허용은 별도입니다.
@@ -201,7 +219,7 @@ SUCC는 다운로드/CRC/플래그 저장 성공입니다. BOOT 설치 성공이
 - 전송: UDP 9303, 기존 카메라 STX/LEN/CH/CMD/DATA/XOR/ETX 프레임.
 - FWU! → FWU=READ, FWH!(size/CRC32 각각 32비트 LE) → FWH=READ.
 - FWD!마다 FWD=READ를 기다리고 마지막 FWD=SUCC를 확인합니다. 기존 244바이트 청크를 사용합니다.
-- APP BIN 허용 크기: 1..196608바이트(192 KiB). ZCU의 64 KiB 제한은 변경하지 않습니다.
+- APP BIN 허용 크기: 1..196608바이트(192 KiB).
 - 재부팅 후 SCAN으로 실제 버전을 다시 확인합니다. 실제 장비 설치 성공은 별도 확인이 필요합니다.
 
 검증: `python -m unittest -v test_ota_send_gui test_ota_w5500 test_w5500_pages test_camera_ota`
